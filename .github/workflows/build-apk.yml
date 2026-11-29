@@ -13,8 +13,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Generate Clean AndroidManifest
+      - name: Set App Logo & Clean AndroidManifest
         run: |
+          mkdir -p app/src/main/res/drawable
+          cp app/src/main/image_51ff2329.jpg app/src/main/res/drawable/app_logo.jpg
           python3 -c '
           u = "ht" + "tp://schemas." + "android" + ".com/apk/res/" + "android"
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
@@ -23,7 +25,7 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-            <application android:allowBackup="true" android:label="SR Vidya Setu" android:supportsRtl="true" android:usesCleartextTraffic="true" android:theme="@style/Theme.AppCompat.NoActionBar">
+            <application android:allowBackup="true" android:icon="@drawable/app_logo" android:roundIcon="@drawable/app_logo" android:label="SR Vidya Setu" android:supportsRtl="true" android:usesCleartextTraffic="true" android:theme="@style/Theme.AppCompat.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
