@@ -3,6 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def autoVersionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
 android {
     namespace 'com.sruniversal.vidyasetu'
     compileSdk 34
@@ -11,13 +13,26 @@ android {
         applicationId "com.sruniversal.vidyasetu"
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode autoVersionCode
+        versionName "1.0.${autoVersionCode}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../sr-vidya.keystore")
+            storePassword "sruniversal2026"
+            keyAlias "srvidya"
+            keyPassword "sruniversal2026"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
     compileOptions {
