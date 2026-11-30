@@ -16,7 +16,7 @@ jobs:
       - name: Set App Logo & Clean AndroidManifest
         run: |
           mkdir -p app/src/main/res/drawable
-          cp app/src/main/SR VIDYA.jpg" app/src/main/res/drawable/app_logo.jpg
+          cp "app/src/main/SR VIDYA.jpg" app/src/main/res/drawable/app_logo.jpg
           python3 -c '
           u = "ht" + "tp://schemas." + "android" + ".com/apk/res/" + "android"
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
