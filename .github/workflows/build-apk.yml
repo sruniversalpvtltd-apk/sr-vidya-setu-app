@@ -5,6 +5,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,21 +21,21 @@ jobs:
           mkdir -p app/src/main/res/drawable
           cp "app/src/main/SR VIDYA.jpg" app/src/main/res/drawable/app_logo.jpg
           python3 -c '
-          u = "ht" + "tp://schemas." + "android" + ".com/apk/res/" + "android"
+          u = "ht" + "tp://schemas." + "android" + ".com/apk/res/android"
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{u}">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-            <uses-permission android:name="android.permission.RECORD_AUDIO" />
-            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-            <application android:allowBackup="true" android:icon="@drawable/app_logo" android:roundIcon="@drawable/app_logo" android:label="SR Vidya Setu" android:supportsRtl="true" android:usesCleartextTraffic="true" android:theme="@style/Theme.AppCompat.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
-                </intent-filter>
-              </activity>
-            </application>
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application android:allowBackup="true" android:icon="@drawable/app_logo" android:label="SR Vidya Setu" android:theme="@style/Theme.AppCompat.Light.NoActionBar" android:usesCleartextTraffic="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
           </manifest>"""
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
           '
@@ -48,12 +51,23 @@ jobs:
         with:
           gradle-version: '8.4'
 
+      - name: Generate & Save Permanent Keystore
+        run: |
+          if [ ! -f sr-vidya.keystore ]; then
+            keytool -genkey -v -keystore sr-vidya.keystore -alias srvidya -keyalg RSA -keysize 2048 -validity 10000 -storepass sruniversal2026 -keypass sruniversal2026 -dname "CN=SR Universal Private Limited, O=SR Vidya Setu, L=Indore, S=MP, C=IN"
+            git config user.name "SR Universal Bot"
+            git config user.email "bot@sr-universal.com"
+            git add sr-vidya.keystore
+            git commit -m "Save permanent sr-vidya.keystore"
+            git push
+          fi
+
       - name: Build Debug APK
         run: gradle assembleDebug
 
       - name: Upload SR Vidya Setu APK
         uses: actions/upload-artifact@v4
         with:
-          name: SR-Vidya-Setu-App
+          name: SR-Vidya-Setu-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           
