@@ -45,7 +45,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
-    // ऐप का वर्तमान वर्जन कोड (अगली बार अपडेट भेजने पर सर्वर पर इससे बड़ा नंबर रखें)
     private val CURRENT_APP_VERSION = 2
     private val UPDATE_CHECK_URL = "https://sr-universal.com"
 
@@ -56,7 +55,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         volumeControlStream = AudioManager.STREAM_MUSIC
 
-        // स्मूद UI लेआउट (WebView + ऊपर पतला फास्ट लोडिंग बार)
         val rootLayout = FrameLayout(this)
         webView = WebView(this)
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -72,13 +70,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         rootLayout.addView(progressBar)
         setContentView(rootLayout)
 
-        // Hindi Voice (TTS) चालू करें
         tts = TextToSpeech(this, this)
-
-        // Camera और Microphone दोनों की परमिशन एक साथ मांगें
         requestCameraAndMicPermissions()
 
-        // WebView की हाई-स्पीड और कैमरा सेटिंग्स
         val settings: WebSettings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -89,7 +83,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         settings.cacheMode = WebSettings.LOAD_NO_CACHE
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
-        // Study Lock और Hindi Voice ब्रिज जोड़ें
         webView.addJavascriptInterface(KioskBridge(), "AndroidKiosk")
         webView.addJavascriptInterface(VoiceBridge(), "AndroidVoice")
 
@@ -145,12 +138,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // वेबसाइट लोड करें और बैकएंड से Auto-Update चेक करें
         webView.loadUrl("https://sr-universal.com")
         checkForAppUpdate()
     }
-
-    private fun requestCameraAndMicPermissions() {
+        private fun requestCameraAndMicPermissions() {
         val neededPermissions = mutableListOf<String>()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             neededPermissions.add(Manifest.permission.CAMERA)
@@ -163,7 +154,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    // बैकएंड से Auto-Update चेक करने वाला सिस्टम
     private fun checkForAppUpdate() {
         thread {
             try {
@@ -171,7 +161,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val json = JSONObject(response)
                 val latestVersion = json.optInt("version", CURRENT_APP_VERSION)
                 val apkUrl = json.optString("apk_url", "")
-                val message = json.optString("message", "SR Vidya Setu का नया और तेज़ वर्जन उपलब्ध है। कृपया अभी अपडेट करें!")
+                val message = json.optString("message", "SR Vidya Setu का नया वर्जन उपलब्ध है। कृपया अभी अपडेट करें!")
                 val forceUpdate = json.optBoolean("force", false)
 
                 if (latestVersion > CURRENT_APP_VERSION && apkUrl.startsWith("http")) {
@@ -181,8 +171,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             .setMessage(message)
                             .setCancelable(!forceUpdate)
                             .setPositiveButton("अभी अपडेट करें") { _, _ ->
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))
-                                startActivity(intent)
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
                             }
                         if (!forceUpdate) {
                             builder.setNegativeButton("बाद में", null)
@@ -190,9 +179,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         builder.show()
                     }
                 }
-            } catch (_: Exception) {
-                // इंटरनेट धीमा होने पर ऐप को बिना रोके चलने दें
-            }
+            } catch (_: Exception) {}
         }
     }
 
@@ -230,9 +217,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 try {
                     isKioskLocked = true
                     hideSystemBars()
-                    if (!isAppInLockTaskMode()) {
-                        startLockTask()
-                    }
+                    if (!isAppInLockTaskMode()) startLockTask()
                     Toast.makeText(this@MainActivity, "🔒 Study Lock चालू हो गया!", Toast.LENGTH_SHORT).show()
                 } catch (_: Exception) {}
             }
@@ -244,4 +229,72 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 try {
                     isKioskLocked = false
                     showSystemBars()
-                    
+                    if (isAppInLockTaskMode()) stopLockTask()
+                    Toast.makeText(this@MainActivity, "🔓 Parent Unlock हो गया!", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun isAppInLockTaskMode(): Boolean {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
+        } else {
+            @Suppress("DEPRECATION")
+            am.isInLockTaskMode
+        }
+    }
+
+    private fun hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let {
+                it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            )
+        }
+    }
+
+    private fun showSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (isKioskLocked) {
+            Toast.makeText(this, "🔒 Study Lock ON! बाहर जाने के लिए Parent PIN डालें।", Toast.LENGTH_SHORT).show()
+        } else if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isKioskLocked) {
+            hideSystemBars()
+            if (!isAppInLockTaskMode()) {
+                try { startLockTask() } catch (_: Exception) {}
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
